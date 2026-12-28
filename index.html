@@ -17,7 +17,7 @@ body::before{content:"";position:fixed;inset:0;background:linear-gradient(rgba(0
 section{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:flex-start;padding:24px 28px 16px;overflow-y:auto}
 section>*{width:100%;max-width:460px;margin-left:auto;margin-right:auto}
 section>*:first-child{margin-top:auto}section>*:last-child{margin-bottom:auto}
-h1{font-size:4rem;font-weight:600;letter-spacing:-.03em}
+h1{font-size:3.2rem;line-height:1.15;margin-bottom:8px;font-weight:600;letter-spacing:-.03em}
 h2{font-size:.75rem;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:#eee;margin-bottom:12px}
 p{font-size:1.05rem;line-height:1.6;white-space:pre-line}
 .marco{margin-bottom:24px;flex-shrink:0}
@@ -29,6 +29,33 @@ nav{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:28px;rig
 nav button{margin:0;padding:0;width:44px;height:44px;border:0;font-size:1.4rem;color:#fff}
 #num{font-size:.8rem;color:#eee}
 .varias img{height:auto;max-height:30dvh;margin-bottom:10px}
+.galeria{columns:2;column-gap:8px}
+.marco.galeria img{height:auto;margin-bottom:8px;break-inside:avoid}
+.visor{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.95);display:flex;padding:12px}
+.visor img{width:100%;height:100%;object-fit:contain}
+.marco.galeria.destacada{columns:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+.marco.galeria.destacada img{width:48%;margin:0;max-height:none}
+.marco.galeria.destacada img:nth-child(1){width:100%}
+.marco.galeria.destacada img:nth-child(2){width:34%}
+.marco video{display:block;width:100%;max-height:60dvh}
+.marco.galeria video{margin-bottom:8px;break-inside:avoid}
+.ninos{display:flex;gap:10px;margin-bottom:28px;flex-shrink:0}
+.ninos img{flex:1;min-width:0;aspect-ratio:4/5;object-fit:cover}
+.cierre{display:block;width:100%;height:auto;margin-top:28px;flex-shrink:0}
+.continuara{text-align:right;font-size:1.5rem;font-style:italic;margin-top:14px}
+.marco.galeria.rejilla{columns:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+.marco.galeria.rejilla img{margin:0}
+.marco.galeria.rejilla.abajo{margin:24px 0 0}
+.marco.sola img{width:auto;height:auto;max-width:80%;max-height:38dvh;margin:0 auto 8px}
+.marco.pila{margin:24px 0 0}
+.marco.pila{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.marco.pila img{width:calc(50% - 4px);height:auto;aspect-ratio:4/3;object-fit:cover}
+.marco.pila.cuadradas img{aspect-ratio:1}
+.marco.pila.verticales img{aspect-ratio:3/4}
+.marco.pila.verticales img:nth-child(2){object-position:left}
+.marco.linea{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.marco.linea img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.marco.sola video{display:block;width:auto;height:auto;max-width:80%;max-height:38dvh;margin:0 auto}
 </style>
 </head>
 <body>
@@ -41,18 +68,41 @@ function el(tag,texto,clase){const e=document.createElement(tag);if(texto)e.text
 function pagina(...h){const s=el("section");s.append(...h);pista.append(s)}
 const actual=()=>Math.round(pista.scrollLeft/pista.clientWidth);
 const ir=i=>pista.scrollTo({left:i*pista.clientWidth,behavior:"smooth"});
+function video(src){
+  const bytes=Uint8Array.from(atob(src.split(",")[1]),c=>c.charCodeAt(0));
+  const v=el("video");v.src=URL.createObjectURL(new Blob([bytes],{type:"video/mp4"}));
+  v.muted=v.autoplay=v.loop=v.playsInline=v.controls=true;v.setAttribute("playsinline","");v.setAttribute("muted","");return v;
+}
 function pintar(d){
   pista.textContent="";
   const b=el("button","Empezar");b.onclick=()=>ir(1);
-  pagina(el("h2","30.12.2025 – 30.12.2026"),el("h1","Bea"),el("p","Doce meses. ¡Feliz año juntos!"),b);
+  const ninos=el("div",null,"ninos");
+  (d.portada||[]).forEach(src=>{const f=el("img");f.src=src;f.alt="De pequeños";ninos.append(f)});
+  pagina(...(d.portada?[ninos]:[]),el("h2","30.12.2025 – 30.12.2026"),el("h1","Bea y Ramón"),el("p","Doce meses. ¡Feliz año juntos!"),b);
   MESES.forEach((m,i)=>{
     const s=(d.meses||[])[i]||{},marco=el("div",null,"marco");
-    const fotos=s.fotos||[];if(fotos.length>1)marco.classList.add("varias");
-    fotos.forEach(src=>{const f=el("img");f.src=src;f.alt="Foto del mes "+(i+1);marco.append(f)});
+    const fotos=s.fotos||[];if(fotos.length>2)marco.classList.add("galeria");else if(fotos.length>1)marco.classList.add("varias");if(i===6&&fotos.length===3)marco.classList.add("destacada");
+    fotos.forEach(src=>{if(src.startsWith("data:video")){marco.append(video(src));return}const f=el("img");f.src=src;f.alt="Foto del mes "+(i+1);f.onclick=()=>{const v=el("div",null,"visor"),g=el("img");g.src=src;v.append(g);v.onclick=()=>v.remove();document.body.append(v)};marco.append(f)});
     if(!fotos.length&&!d.meses)marco.append(el("div","Aquí va vuestra foto","hueco"));
-    pagina(...(marco.children.length?[marco]:[]),el("h2","Mes "+(i+1)+" · "+m),el("p",s.texto||"Aquí va tu mensaje de este mes."));
+    const abajo=[];
+    if((i===2&&fotos.length===3)||((i===4||i===5)&&fotos.length===4)){const otro=el("div",null,i===5?"marco pila cuadradas":"marco pila");otro.append(...[...marco.children].slice(1));abajo.push(otro);marco.className="marco sola"}
+    if(i===3&&fotos.length===3){const otro=el("div",null,"marco galeria rejilla abajo");otro.append(...[...marco.children].slice(1));abajo.push(otro);marco.className="marco sola"}
+    if(i===1&&fotos.length===6){const otro=el("div",null,"marco pila verticales");otro.append(...[...marco.children].slice(2));abajo.push(otro);marco.className="marco sola"}
+    if(i===1&&fotos.length===6)marco.className="marco linea";
+    const R={6:{n:3,arriba:[0],abajo:[1,2],forma:"3/4"},
+      7:{n:5,arriba:[2,4],abajo:[0,3,1],forma:"3/4",entera:[1]},
+      8:{n:6,arriba:[5],abajo:[0,1,2,3,4],forma:"3/4",entera:[4],pos:{0:"10% 50%"}},
+      9:{n:4,arriba:[1],abajo:[2,3,0],forma:"3/4",entera:[0]},
+      10:{n:5,arriba:[3],abajo:[0,1,2,4],forma:"4/3"},
+      11:{n:4,arriba:[1],abajo:[0,2,3],forma:"1/1",entera:[3],pos:{0:"50% 62%",2:"30% 50%"}}}[i];
+    if(R&&fotos.length===R.n){const t=[...marco.children],otro=el("div",null,"marco pila");
+      R.abajo.forEach(k=>{const f=t[k];f.style.aspectRatio=(R.entera||[]).includes(k)?"auto":R.forma;if(R.pos&&R.pos[k])f.style.objectPosition=R.pos[k];otro.append(f)});
+      marco.textContent="";marco.append(...R.arriba.map(k=>t[k]));abajo.push(otro);marco.className="marco sola"}
+    pagina(...(marco.children.length?[marco]:[]),el("h2","Mes "+(i+1)+" · "+m),el("p",s.texto||"Aquí va tu mensaje de este mes."),...abajo);
   });
-  pagina(el("p",d.final||"Aquí va tu mensaje final."));
+  const fin=[el("p",d.final||"Aquí va tu mensaje final.")];
+  if(d.cierre){const f=el("img",null,"cierre");f.src=d.cierre;f.alt="Nosotros";fin.push(f,el("p","Continuará…","continuara"))}
+  pagina(...fin);
   actualizar();
 }
 function actualizar(){num.textContent=(actual()+1)+" / "+pista.children.length}
@@ -64,6 +114,7 @@ const b64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.ch
 async function cargar(){
   const clave=location.hash.slice(1);
   if(!clave)return pintar({});
+  pagina(el("p","Cargando vuestro año…"));
   try{
     const r=await fetch("contenido.enc",{cache:"no-store"});if(!r.ok)throw 0;
     const x=new Uint8Array(await r.arrayBuffer());
